@@ -53,6 +53,24 @@ class transfer {
     }
 
     /**
+     * The latest sendings and returns, for the log of the site administrator: each row carries the short name of the course and
+     * the name fields of the user, so that fullname() can be called on it.
+     *
+     * @param int $limit
+     * @return \stdClass[] the rows of the table, the most recent first
+     */
+    public static function log_rows(int $limit = 200): array {
+        global $DB;
+        // The selects begin with a comma (leading comma asked for).
+        $userfields = \core_user\fields::for_name()->get_sql('u', false, '', '', true)->selects;
+        return $DB->get_records_sql("SELECT t.*, c.shortname AS courseshortname $userfields
+                                       FROM {" . self::TABLE . "} t
+                                       JOIN {course} c ON c.id = t.courseid
+                                       JOIN {user} u ON u.id = t.userid
+                                   ORDER BY t.timecreated DESC, t.id DESC", [], 0, $limit);
+    }
+
+    /**
      * Updates a sending or a restore.
      *
      * @param int $id
