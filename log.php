@@ -27,13 +27,7 @@ require_once($CFG->libdir . '/adminlib.php');
 
 admin_externalpage_setup('local_vecos_log');
 
-// The selects begin with a comma.
-$userfields = \core_user\fields::for_name()->get_sql('u', false, '', '', false)->selects;
-$rows = $DB->get_records_sql("SELECT t.*, c.shortname AS courseshortname $userfields
-                                FROM {local_vecos_transfer} t
-                                JOIN {course} c ON c.id = t.courseid
-                                JOIN {user} u ON u.id = t.userid
-                            ORDER BY t.timecreated DESC", [], 0, 200);
+$rows = \local_vecos\transfer::log_rows();
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('log', 'local_vecos'));
