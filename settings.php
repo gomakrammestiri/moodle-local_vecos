@@ -39,6 +39,19 @@ if ($hassiteconfig) {
         'https://start.vecos.us',
         PARAM_URL
     ));
+    $settings->add(new admin_setting_configcheckbox(
+        'local_vecos/accept_push',
+        get_string('setting_accept_push', 'local_vecos'),
+        get_string('setting_accept_push_desc', 'local_vecos'),
+        0
+    ));
+    $settings->add(new admin_setting_configtext(
+        'local_vecos/pushcategory',
+        get_string('setting_pushcategory', 'local_vecos'),
+        get_string('setting_pushcategory_desc', 'local_vecos'),
+        0,
+        PARAM_INT
+    ));
     $ADMIN->add('localplugins', $settings);
     $ADMIN->add('localplugins', new admin_externalpage(
         'local_vecos_log',

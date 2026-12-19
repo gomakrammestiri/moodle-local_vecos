@@ -15,7 +15,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * The VECOS page of a course: link the account, send the course, follow the sending, bring a version back.
+ * The VECOS page of a course: link the account, send the course, follow the sending, bring a version back, bring a course
+ * created in VECOS into Moodle.
  *
  * @package    local_vecos
  * @copyright  2026 Valutec
@@ -26,6 +27,7 @@ require(__DIR__ . '/../../config.php');
 
 use local_vecos\account_link;
 use local_vecos\client;
+use local_vecos\course_import;
 use local_vecos\transfer;
 use local_vecos\version_restore;
 
@@ -73,6 +75,16 @@ if ($action !== '') {
         }
         version_restore::queue($course->id, $USER->id, $m[1], $m[2], $categoryid, $name);
         redirect($url, get_string('restore_queued', 'local_vecos'), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+    if ($action === 'import') {
+        $vecosid = required_param('vecoscourse', PARAM_ALPHANUMEXT);
+        $categoryid = required_param('categoryid', PARAM_INT);
+        $name = trim(optional_param('name', '', PARAM_TEXT));
+        if (!preg_match('/^[0-9a-f-]{36}$/', $vecosid) || !isset(version_restore::categories()[$categoryid])) {
+            throw new moodle_exception('invalidparameter', 'debug');
+        }
+        course_import::queue($course->id, $USER->id, $vecosid, $categoryid, $name);
+        redirect($url, get_string('import_queued', 'local_vecos'), null, \core\output\notification::NOTIFY_SUCCESS);
     }
 }
 
@@ -138,7 +150,7 @@ if ($transfers) {
                 ['target' => '_blank', 'rel' => 'noopener']
             );
         }
-        if ($t->direction === 'restore' && $t->newcourseid && $t->status === 'done') {
+        if (in_array($t->direction, ['restore', 'import', 'push'], true) && $t->newcourseid && $t->status === 'done') {
             $links[] = html_writer::link(
                 new moodle_url('/course/view.php', ['id' => $t->newcourseid]),
                 get_string('restore_open', 'local_vecos', format_string($t->name))
@@ -233,6 +245,78 @@ if ($link) {
             html_writer::label(get_string('restore_newname', 'local_vecos'), 'local_vecos_name', true, ['class' => 'form-label'])
             . html_writer::empty_tag('input', ['type' => 'text', 'name' => 'name', 'id' => 'local_vecos_name',
                 'class' => 'form-control', 'maxlength' => 254, 'placeholder' => get_string('restore_newname_help', 'local_vecos')]),
+            'mb-3'
+        );
+        echo html_writer::tag(
+            'button',
+            get_string('restore_button', 'local_vecos'),
+            ['type' => 'submit', 'class' => 'btn btn-primary']
+        );
+        echo html_writer::end_tag('form');
+    }
+}
+
+echo $OUTPUT->heading(get_string('import', 'local_vecos'), 3, 'mt-4');
+echo html_writer::tag('p', get_string('import_intro', 'local_vecos'));
+if ($link) {
+    $categories = version_restore::categories();
+    $created = [];
+    try {
+        foreach (course_import::courses($USER->id) as $c) {
+            $title = (string) ($c['titre'] ?? '');
+            $created[$c['id']] = get_string('import_courseof', 'local_vecos', (object) [
+                'title' => $title !== '' ? $title : get_string('import_untitled', 'local_vecos'),
+                'lessons' => (int) ($c['lecons'] ?? 0),
+                'date' => userdate(strtotime((string) ($c['modifieLe'] ?? '')), get_string('strftimedatetimeshort')),
+            ]);
+        }
+    } catch (Throwable $e) {
+        echo $OUTPUT->notification(s($e->getMessage()), 'warning');
+    }
+    if (!$created) {
+        echo html_writer::tag('p', get_string('import_none', 'local_vecos'), ['class' => 'text-muted']);
+    } else if (!$categories) {
+        echo html_writer::tag('p', get_string('restore_nocategory', 'local_vecos'), ['class' => 'text-muted']);
+    } else {
+        echo html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false)]);
+        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'import']);
+        echo html_writer::div(
+            html_writer::label(
+                get_string('import_course', 'local_vecos'),
+                'local_vecos_vecoscourse',
+                true,
+                ['class' => 'form-label']
+            )
+            . html_writer::select(
+                $created,
+                'vecoscourse',
+                array_key_first($created),
+                false,
+                ['id' => 'local_vecos_vecoscourse', 'class' => 'form-select']
+            ),
+            'mb-3'
+        );
+        echo html_writer::div(
+            html_writer::label(get_string('category'), 'local_vecos_importcategory', true, ['class' => 'form-label'])
+            . html_writer::select(
+                $categories,
+                'categoryid',
+                $course->category,
+                false,
+                ['id' => 'local_vecos_importcategory', 'class' => 'form-select']
+            ),
+            'mb-3'
+        );
+        echo html_writer::div(
+            html_writer::label(
+                get_string('restore_newname', 'local_vecos'),
+                'local_vecos_importname',
+                true,
+                ['class' => 'form-label']
+            )
+            . html_writer::empty_tag('input', ['type' => 'text', 'name' => 'name', 'id' => 'local_vecos_importname',
+                'class' => 'form-control', 'maxlength' => 254, 'placeholder' => get_string('import_newname_help', 'local_vecos')]),
             'mb-3'
         );
         echo html_writer::tag(

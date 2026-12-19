@@ -17,7 +17,15 @@ upload it to VECOS. With this plugin, the teacher does it from the course itself
 - **Bring my version back.** The version prepared in VECOS is restored as a **new** course in a category the teacher chooses. The
   original course is never changed. Texts keep their formatting when possible; what cannot be placed automatically is listed for the
   teacher.
+- **Courses created in VECOS.** A course written in VECOS (with its assistant, Léa) comes into Moodle as a **new** course in a
+  category the teacher chooses: one section and one Page per lesson, self-check questions in the page with the answer folded. VECOS
+  makes the backup without any personal data; nothing existing changes.
 - **Transfer log** for the site administrator.
+
+- **Courses sent from VECOS (off by default).** On a site run with VECOS, the setting *Accept courses sent from VECOS* lets the VECOS
+  service account (capability `local/vecos:receive`, web service *VECOS sends*) ask for a version of a linked teacher. The plugin
+  fetches it with the teacher's own link and makes a new course where the teacher is editing teacher. Other sites keep the usual
+  direction: Moodle pulls, VECOS never asks.
 
 ## Requirements
 
@@ -42,12 +50,14 @@ In a course, open *More > VECOS* (or the *VECOS* entry of the course navigation)
 1. *Link my VECOS account*, then confirm the code on VECOS.
 2. *Send to VECOS*. The page updates by itself; when the sending is done, *Open in VECOS* opens the course there.
 3. Once a version is ready in VECOS, choose it under *Bring my version back*, choose a category, then *Bring back as a new course*.
+4. To bring in a course created in VECOS, choose it under *Courses created in VECOS*, choose a category, then *Bring back as a new
+   course*.
 
 ## Capabilities
 
-- `local/vecos:send` (course): link an account, send the course and bring a version back. Given by default to editing teachers and
+- `local/vecos:send` (course): link an account, send the course, bring a version back and bring in courses created in VECOS. Given by default to editing teachers and
   managers.
-- Bringing a version back also needs `moodle/course:create` and `moodle/restore:restorecourse` in the target category. Editing
+- Bringing a version back, or a course created in VECOS, also needs `moodle/course:create` and `moodle/restore:restorecourse` in the target category. Editing
   teachers usually do not have them: ask a manager, or give them in a category.
 
 ## Personal data
