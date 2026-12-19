@@ -36,4 +36,12 @@ $capabilities = [
         ],
         'clonepermissionsfrom' => 'moodle/backup:backupcourse',
     ],
+    // Ask this site to fetch a version from VECOS for a linked teacher (web service local_vecos_receive). No archetype: it is given
+    // only to the VECOS service account, and only matters when the site accepts sends (setting accept_push).
+    'local/vecos:receive' => [
+        'riskbitmask' => RISK_CONFIG | RISK_PERSONAL,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [],
+    ],
 ];
